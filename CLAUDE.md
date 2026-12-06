@@ -70,6 +70,13 @@ them in step.
 - **`mavenCentral()` returns HTTP 429 in the cloud sandbox.** It resolves to
   `repo.maven.apache.org`; `settings.gradle.kts` points at `repo1.maven.org`,
   which serves the same artifacts.
+- **Gradle 8.14 cannot run on JDK 25.** Its embedded Kotlin compiler cannot
+  parse the four-part version `25.0.5.1` and the build dies with the bare
+  message `25.0.5.1` (`IllegalArgumentException` in `JavaVersion.parse`). The
+  wrapper is on Gradle 9.9.3, which works on 21 and 25 (both tested; core
+  tests and the validation report identical on each). A new JDK can break the
+  build the same way, so re-test on the newest one before telling someone to
+  install it.
 - **`tools/fetch-bodym.sh` used to die after the first split.** `pipefail`
   plus one failed `curl` aborted everything, and connections were being reset
   at 16 in parallel (not at 6; the proxy is the likely cause but that was not
