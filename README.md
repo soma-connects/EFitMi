@@ -4,9 +4,9 @@ Chest, waist and hip measurements from two phone photos (one from the front,
 one from the side) and the person's height. Built for Android in Kotlin.
 
 **Status: the measurement core is built, tested and validated against 2,505
-real people. The Android app around it is built end to end (pick two photos,
-cut out the person, measure, show each number with its error) but has never
-been run on a phone.** This repo was
+real people. The Android app around it is built end to end (take or pick two
+photos, cut out the person, measure, show each number with its error) but has
+never been run on a phone.** This repo was
 restarted from scratch after the first version (a web app built on a
 borrowed pipeline) could not be made accurate. Its code is still in git
 history, up to commit `04ff2bc`.
@@ -156,10 +156,19 @@ downloads the SDK and writes `local.properties` for you.
 ./gradlew :app:testDebugUnitTest    # the app's plain-JVM tests, no phone needed
 ```
 
-Today you type your height, pick a front and a side photo from the gallery, and
-read the answer. Each photo is shown with the cut-out found for it tinted red,
-because the cut-out is what gets measured. A live camera screen (with a level
-check and a framing guide, to stop cropped-feet photos) is not built yet.
+Today you type your height, take a front and a side photo with the in-app
+camera (or pick them from the gallery), and read the answer. Each photo is shown
+with the cut-out found for it tinted red, because the cut-out is what gets
+measured.
+
+The camera is the better route, because a gallery photo may have been zoomed,
+cropped, filtered or taken tilted, and nothing can check it. The camera screen
+uses the back camera at 1x, will not take the photo unless the phone is within
+3 degrees of upright (gravity sensor), shows dashed lines for head and feet so
+the whole body fits (cropped feet are the commonest reason for a refusal), and
+has a 10-second timer for taking it alone. The photo is saved in the app's
+private cache, read, and deleted; it never goes to the gallery. The 3 degree
+limit and the guide lines are usability choices, not measured ones.
 
 **Photos never leave the phone, and Android enforces it:** the app is built
 without the network permission (Google's ML Kit asks for it for its own usage
@@ -192,8 +201,8 @@ model is bundled, so nothing needs the network to run.
   cut error, and is the next experiment the harness is ready for.
 - **Shoulder width** needs its own model; it is not a girth.
 - **The Android app.** Built and unit-tested, not yet run on a phone. Next:
-  run it on one and look at the red cut-outs, then the camera screen with a
-  gravity-sensor level check. Whether the selfie segmentation model is good
+  run it on one, check the camera screen works, and look at the red cut-outs.
+  Whether the selfie segmentation model is good
   enough for whole bodies, or needs replacing, is decided by those photos
   (`PersonSegmenter` is the swap point).
 

@@ -1,11 +1,13 @@
 package app.efitmi.android.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -32,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.efitmi.android.MeasureViewModel
 import app.efitmi.android.Segmented
+import app.efitmi.android.camera.CameraScreen
 import app.efitmi.core.Checked
 import app.efitmi.core.Girth
 import app.efitmi.core.View as BodyView
@@ -55,6 +58,21 @@ fun MeasureScreen(vm: MeasureViewModel = viewModel()) {
         if (uri != null) vm.choosePhoto(BodyView.SIDE, uri)
     }
     val imageOnly = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+
+    // While the camera is open it replaces this screen, and the back button closes it.
+    val cameraFor = state.cameraFor
+    if (cameraFor != null) {
+        BackHandler(onBack = vm::closeCamera)
+        CameraScreen(
+            title = if (cameraFor == BodyView.FRONT) "Front photo: face the camera" else "Side photo: stand side-on to the camera",
+            onPhoto = { uri ->
+                vm.closeCamera()
+                vm.choosePhoto(cameraFor, uri)
+            },
+            onClose = vm::closeCamera,
+        )
+        return
+    }
 
     Scaffold { padding ->
         Column(
@@ -81,12 +99,14 @@ fun MeasureScreen(vm: MeasureViewModel = viewModel()) {
                 title = "Front photo",
                 segmented = state.front,
                 loading = BodyView.FRONT in state.loading,
+                onTake = { vm.openCamera(BodyView.FRONT) },
                 onChoose = { pickFront.launch(imageOnly) },
             )
             PhotoCard(
                 title = "Side photo",
                 segmented = state.side,
                 loading = BodyView.SIDE in state.loading,
+                onTake = { vm.openCamera(BodyView.SIDE) },
                 onChoose = { pickSide.launch(imageOnly) },
             )
 
@@ -108,7 +128,13 @@ fun MeasureScreen(vm: MeasureViewModel = viewModel()) {
 }
 
 @Composable
-private fun PhotoCard(title: String, segmented: Segmented?, loading: Boolean, onChoose: () -> Unit) {
+private fun PhotoCard(
+    title: String,
+    segmented: Segmented?,
+    loading: Boolean,
+    onTake: () -> Unit,
+    onChoose: () -> Unit,
+) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
@@ -127,8 +153,12 @@ private fun PhotoCard(title: String, segmented: Segmented?, loading: Boolean, on
                     )
                 }
             }
-            OutlinedButton(onClick = onChoose, enabled = !loading) {
-                Text(if (segmented == null) "Choose photo" else "Choose a different photo")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // The camera is the better way: it checks the phone is level and shows where head and feet go.
+                Button(onClick = onTake, enabled = !loading) {
+                    Text(if (segmented == null) "Take photo" else "Retake photo")
+                }
+                OutlinedButton(onClick = onChoose, enabled = !loading) { Text("From gallery") }
             }
         }
     }
@@ -184,8 +214,10 @@ private fun Guidance() {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("For a usable photo", style = MaterialTheme.typography.titleMedium)
+            Text("- Use \"Take photo\" if you can. It checks the phone is level and shows where your head and feet go. Photos from the gallery cannot be checked.")
             Text("- Your whole body from head to feet in both photos. Cut-off feet are the most common reason for no result.")
-            Text("- Hold the phone upright, with a plain background behind you.")
+            Text("- Alone? Prop the phone upright and use the timer. Better: someone else holds it.")
+            Text("- A plain background behind you.")
             Text("- Fitted clothes. Loose clothing adds to the measurement.")
             Text("- Front photo: arms a little away from your body. Side photo: stand side-on to the camera.")
         }

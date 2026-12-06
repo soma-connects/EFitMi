@@ -39,6 +39,8 @@ data class UiState(
     val outcome: Checked<Measurement>? = null,
     /** A photo could not be read at all (not the same as a refusal to measure). */
     val problem: String? = null,
+    /** Which photo the in-app camera is open for, or null when it is closed. */
+    val cameraFor: BodyView? = null,
 ) {
     /** Null until the person has typed a usable height. There is no default. */
     val heightCm: Double? get() = parseHeightCm(heightText)
@@ -64,6 +66,11 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setHeight(text: String) = _state.update { it.copy(heightText = text, outcome = null) }
 
+    fun openCamera(view: BodyView) = _state.update { it.copy(cameraFor = view, problem = null) }
+
+    fun closeCamera() = _state.update { it.copy(cameraFor = null) }
+
+    /** [uri] is a gallery photo, or a file the in-app camera just saved in this app's private cache. */
     fun choosePhoto(view: BodyView, uri: Uri) {
         _state.update { it.copy(loading = it.loading + view, outcome = null, problem = null) }
         viewModelScope.launch {
@@ -77,6 +84,9 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
                 throw e
             } catch (e: Exception) {
                 Result.failure(e)
+            } finally {
+                // The picture is now in memory (or unreadable); a copy of a body photo should not stay on disk.
+                discardIfOurCapture(uri)
             }
             _state.update { s ->
                 val s2 = s.copy(loading = s.loading - view)
@@ -98,6 +108,17 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
             val outcome = withContext(Dispatchers.Default) { measurer.measure(front.mask, side.mask, height) }
             _state.update { it.copy(measuring = false, outcome = outcome) }
         }
+    }
+
+    /**
+     * Deletes [uri] if it is a photo the in-app camera saved in this app's cache folder.
+     * Anything else (a gallery photo, a file elsewhere) is never touched.
+     */
+    private fun discardIfOurCapture(uri: Uri) {
+        if (uri.scheme != "file") return
+        val file = java.io.File(uri.path ?: return)
+        val cache = getApplication<Application>().cacheDir.canonicalPath + java.io.File.separator
+        if (file.canonicalPath.startsWith(cache)) file.delete()
     }
 
     override fun onCleared() {

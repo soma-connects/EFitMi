@@ -16,6 +16,11 @@
     -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
 
+    <!-- For the in-app camera. Asked for when the person first taps "Take photo". -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Not required: a device without a camera can still pick photos from the gallery. -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
     <application
         android:allowBackup="false"
         android:label="@string/app_name"
@@ -23,7 +28,8 @@
 
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:screenOrientation="portrait">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

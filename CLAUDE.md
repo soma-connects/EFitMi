@@ -62,7 +62,11 @@ deliberately no second implementation of the geometry: an earlier version of
 this project kept a Python and a TypeScript copy and spent effort keeping
 them in step.
 
-`app/` is the only place Android classes live. Flow: picked photo ->
+`app/` is the only place Android classes live. The in-app camera
+(`camera/CameraScreen.kt`) refuses to shoot unless the phone is within
+`MAX_TILT_DEGREES` of upright (`camera/Tilt.kt`, the one part with JVM tests); that
+limit and the framing guide lines are usability choices, not measured, so change
+them only with a reason. Flow: camera or gallery photo ->
 `PhotoLoader` (upright, at most 1024 px) -> `PersonSegmenter` (ML Kit, behind an
 interface so it can be replaced) -> `Confidence` -> `toMask` -> core's
 `Measurer`. The logic that does not need Android (`Confidence`, the red

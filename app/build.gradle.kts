@@ -19,8 +19,8 @@ android {
         // applies the camera's rotation flag for us.
         minSdk = 28
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
 
         // The segmentation engine is a ~15-20 MB native library per CPU type.
         // Keep the two 64-bit kinds: arm64-v8a (every current phone) and
@@ -52,6 +52,12 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.core.ktx)
+
+    // The in-app camera (CameraX): live preview and taking the photo.
+    implementation(libs.androidx.camera.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
 
     // Person segmentation. The model ships inside the library, so photos are
     // processed on the phone and nothing is downloaded or uploaded.
