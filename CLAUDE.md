@@ -72,6 +72,13 @@ has run on one yet.
 
 ## Things that bit us
 
+- **A JVM that runs out of memory writes its whole heap into the current
+  folder** (`java_pid<N>.hprof`, 755 MB here), and `git add -A` will stage it.
+  It happened once, in a full Android rebuild at Gradle's default 512 MB; 13
+  later builds under varied conditions did not reproduce it, so the cause is
+  unconfirmed. `gradle.properties` now gives Gradle 2 GB and `*.hprof` is
+  ignored. Look at what is staged before every commit, and treat any staged
+  file over a megabyte as a mistake until proven otherwise.
 - **A dependency can add permissions you never chose.** ML Kit merged
   `INTERNET` into the app, so "photos never leave the phone" would have been
   only a promise. The app manifest removes it (`tools:node="remove"`). After
