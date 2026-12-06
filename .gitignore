@@ -30,3 +30,6 @@ data/
 .env*
 *.keystore
 *.jks
+
+# JVM heap dumps: written on out-of-memory, hundreds of MB, never commit
+*.hprof

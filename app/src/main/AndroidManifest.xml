@@ -1,5 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+        Photos of a person's body never leave the phone, and Android enforces
+        it: this app is built without network permission.
+
+        Our own code never uses the network, but Google's ML Kit library asks
+        for INTERNET (to send its own usage statistics) and the build merges
+        that request in unless it is removed here. The segmentation model is
+        bundled in the app, so nothing is needed from the network to run it.
+
+        If a future feature really needs the network, delete this line on
+        purpose, and say so in the README.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
 
     <application
         android:allowBackup="false"

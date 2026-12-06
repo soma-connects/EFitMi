@@ -23,6 +23,11 @@ Consequences to preserve:
 - **Each photo is scaled from its own pixel height.** Front and side photos
   of one capture differ in scale by a median of ~5% (11% at p90). Never share
   one scale between them. A test guards this.
+- **The segmentation threshold (`PERSON_THRESHOLD = 0.5` in the app) is an
+  untuned assumption that reaches every result.** It sets how wide every
+  silhouette is. There is no data to tune it on (BodyM has masks, no photos),
+  and tuning it to one person's tape measure would be fitting to a test set.
+  Change it only with a measurement behind the change, and say so.
 
 ## The one exception, and what it costs
 
@@ -57,7 +62,28 @@ deliberately no second implementation of the geometry: an earlier version of
 this project kept a Python and a TypeScript copy and spent effort keeping
 them in step.
 
+`app/` is the only place Android classes live. Flow: picked photo ->
+`PhotoLoader` (upright, at most 1024 px) -> `PersonSegmenter` (ML Kit, behind an
+interface so it can be replaced) -> `Confidence` -> `toMask` -> core's
+`Measurer`. The logic that does not need Android (`Confidence`, the red
+overlay, height parsing) is plain Kotlin with JVM tests; the ML Kit call, photo
+decoding and the Compose screen cannot be tested without a device, and nothing
+has run on one yet.
+
 ## Things that bit us
+
+- **A dependency can add permissions you never chose.** ML Kit merged
+  `INTERNET` into the app, so "photos never leave the phone" would have been
+  only a promise. The app manifest removes it (`tools:node="remove"`). After
+  any dependency change, check what shipped:
+  `apkanalyzer manifest permissions app/build/outputs/apk/debug/app-debug.apk`.
+  Removing it is untested on a device; if ML Kit crashes there, that line is
+  the first suspect.
+- **ML Kit's native library is 15-20 MB per CPU type and only the 64-bit
+  builds are 16 KB-page aligned.** Phones with 16 KB pages cannot load the
+  32-bit ones, so the app ships only `arm64-v8a` and `x86_64`. Re-check
+  alignment (ELF `LOAD` segments, `p_align` must be a multiple of 0x4000)
+  when ML Kit is updated.
 
 - **A hard step in a test body breaks resolution tests.** Comparing a profile
   at two resolutions fails at the exact level where the synthetic body changes
@@ -95,7 +121,14 @@ them in step.
 ```bash
 ./gradlew :core:test                                  # fast, no data needed
 ./gradlew :validation:run --args="report"             # needs data/bodym; ~40 s
+./gradlew :app:testDebugUnitTest :app:assembleDebug   # needs the Android SDK; app tests are in
+                                                      # app/build/test-results/testDebugUnitTest/*.xml
 ```
+
+The cloud sandbox has no hardware virtualisation (`/dev/kvm`), so an emulator
+cannot run there. Anything that needs a running Android (the camera, ML Kit,
+the screen) is verified on a phone, and is unverified until someone has done it.
+Backtick test names in the app cannot contain `:` (the compiler rejects them).
 
 When you add a test for a bug, **reintroduce the bug and confirm the test
 fails.** Done today for: side scaled with the front's scale, arms counted as

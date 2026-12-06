@@ -4,8 +4,9 @@ Chest, waist and hip measurements from two phone photos (one from the front,
 one from the side) and the person's height. Built for Android in Kotlin.
 
 **Status: the measurement core is built, tested and validated against 2,505
-real people. The Android app around it is under construction: it builds and
-bundles the core, but has not been run on a phone yet.** This repo was
+real people. The Android app around it is built end to end (pick two photos,
+cut out the person, measure, show each number with its error) but has never
+been run on a phone.** This repo was
 restarted from scratch after the first version (a web app built on a
 borrowed pipeline) could not be made accurate. Its code is still in git
 history, up to commit `04ff2bc`.
@@ -66,7 +67,12 @@ file carries them for that reason.
   error figures say nothing about photos that would have been refused.
 - **Clean silhouettes, no clothes.** BodyM masks come from near-nude scans.
   Loose clothing adds girth, and a phone's own segmentation is noisier than
-  these masks. Neither is measured yet.
+  these masks. Neither is measured yet. The app cuts people out with Google's
+  on-device ML Kit selfie model. It looks at a 256x256 version of the photo
+  (about one model pixel per 0.8 cm of a full-height body) and was built for
+  selfies, not whole-body photos at a distance. BodyM has masks but no
+  photos, so its effect cannot be measured from that data; it needs photos
+  with a known tape measurement.
 - **Waist reads about 2.5 cm high** on both test sets. Part of that may be a
   population difference (test A's men are thinner than the training men: waist
   86 cm against 93 cm), but test B's men are similar to the training men and
@@ -138,6 +144,28 @@ tools/fetch-bodym.sh          # ~140 MB, safe to re-run after a dropped connecti
 The dataset is only needed to re-run the validation. The tests and the app do
 not use it, and the committed `docs/validation.md` already holds the results.
 
+### The Android app
+
+Needs the Android SDK. On Linux (including the cloud sandbox) run
+`bash tools/install-android-sdk.sh`. On Windows or Mac install
+[Android Studio](https://developer.android.com/studio) and open this folder: it
+downloads the SDK and writes `local.properties` for you.
+
+```bash
+./gradlew :app:assembleDebug        # -> app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:testDebugUnitTest    # the app's plain-JVM tests, no phone needed
+```
+
+Today you type your height, pick a front and a side photo from the gallery, and
+read the answer. Each photo is shown with the cut-out found for it tinted red,
+because the cut-out is what gets measured. A live camera screen (with a level
+check and a framing guide, to stop cropped-feet photos) is not built yet.
+
+**Photos never leave the phone, and Android enforces it:** the app is built
+without the network permission (Google's ML Kit asks for it for its own usage
+statistics; `app/src/main/AndroidManifest.xml` removes it). The segmentation
+model is bundled, so nothing needs the network to run.
+
 ### On Windows
 
 - **Install a JDK first.** Gradle is a Java program and will say
@@ -163,10 +191,11 @@ not use it, and the committed `docs/validation.md` already holds the results.
   armpit and crotch in each silhouette and measuring relative to those may
   cut error, and is the next experiment the harness is ready for.
 - **Shoulder width** needs its own model; it is not a girth.
-- **The Android app.** The module builds (`./gradlew :app:assembleDebug`, needs
-  the Android SDK). Still to do: turning a phone photo into a mask with a
-  person-segmentation model, the capture screens, and a gravity-sensor level
-  check. How well a phone's segmentation matches BodyM's masks is not measured.
+- **The Android app.** Built and unit-tested, not yet run on a phone. Next:
+  run it on one and look at the red cut-outs, then the camera screen with a
+  gravity-sensor level check. Whether the selfie segmentation model is good
+  enough for whole bodies, or needs replacing, is decided by those photos
+  (`PersonSegmenter` is the swap point).
 
 ## Credit
 
