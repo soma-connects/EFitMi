@@ -115,5 +115,14 @@ persistence, an iOS app, and automatic card detection (no card is used any
 more). Shoulder width needs its own model and is not done. Flag scope creep
 rather than building it.
 
-The Android app needs the Android SDK, and `dl.google.com` is blocked in the
-cloud environment. Ask for that host to be allowed before starting on it.
+The Android app (`app/`) needs the Android SDK. In the cloud sandbox, which is
+wiped between sessions, run `bash tools/install-android-sdk.sh` (needs the
+`dl.google.com` host, which the "EFitMi" environment allows). Without an SDK
+`:core` and `:validation` still build and test: Gradle only asks for the SDK
+when an `:app` task runs. On a personal machine use Android Studio instead.
+
+Android library versions are not guessable: the newest Compose needs a newer
+`compileSdk` than the newest platform you would assume (it wanted 37.1 or
+later). Read versions from Google's Maven index
+(`https://dl.google.com/dl/android/maven2/<group>/<artifact>/maven-metadata.xml`)
+and let the build's error message name what it needs.
